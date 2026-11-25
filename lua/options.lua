@@ -17,8 +17,8 @@ local function set_system_shell()
 		return
 	end
 
-	local shells_to_try = { "zsh", "fish", "bash" }
-	for _, shell in ipairs(shells_to_try) do
+	local shells = { "zsh", "fish", "bash" }
+	for _, shell in ipairs(shells) do
 		if vim.fn.executable(shell) == 1 then
 			opt.shell = shell
 			return
@@ -52,7 +52,7 @@ opt.fillchars:append({ vert = " " })
 
 -- -- Set statusline
 -- opt.laststatus = 0
--- -- opt.statusline = require("core.statusline").statusline
+-- opt.statusline = require("core.statusline").statusline
 -- -- opt.tabline = require("core.statusline").statusline
 --
 -- -- Set tab width

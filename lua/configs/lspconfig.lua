@@ -1,11 +1,10 @@
 local nvlsp = require("nvchad.configs.lspconfig")
+
 vim.lsp.config("*", {
 	on_init = nvlsp.on_init,
 	on_attach = nvlsp.on_attach,
 	capabilities = nvlsp.capabilities,
 })
-
-local vue_plugin_path = "/usr/lib/node_modules/@vue/typescript-plugin"
 
 vim.lsp.config("nixd", {
 	cmd = { "nixd" },
@@ -31,14 +30,61 @@ vim.lsp.config("nixd", {
 	},
 })
 
+local vue_language_server_path = vim.fn.stdpath("data")
+	.. "/mason/packages/vue-language-server/node_modules/@vue/language-server"
+
 vim.lsp.config("ts_ls", {
 	filetypes = { "typescript", "javascript", "javascriptreact", "typescriptreact", "vue" },
+	on_attach = function(client, bufnr)
+		client.server_capabilities.documentHighlightProvider = false
+		nvlsp.on_attach(client, bufnr)
+	end,
 	init_options = {
 		plugins = {
 			{
 				name = "@vue/typescript-plugin",
-				location = vue_plugin_path,
+				location = vue_language_server_path,
 				languages = { "vue" },
+				configNamespace = "typescript",
+			},
+		},
+	},
+})
+
+vim.lsp.config("vue_ls", {
+	cmd = { "vue-language-server", "--stdio" },
+	filetypes = { "vue" },
+})
+
+vim.lsp.config("cssls", {
+	settings = {
+		css = {
+			validate = true,
+			lint = {
+				unknownAtRules = "ignore",
+			},
+		},
+		scss = {
+			validate = true,
+			lint = {
+				unknownAtRules = "ignore",
+			},
+		},
+		less = {
+			validate = true,
+			lint = {
+				unknownAtRules = "ignore",
+			},
+		},
+	},
+})
+
+vim.lsp.config("tailwindcss", {
+	settings = {
+		tailwindCSS = {
+			lint = {
+				suggestCanonicalClasses = "ignore",
+				invalidTailwindDirective = "ignore",
 			},
 		},
 	},
@@ -49,15 +95,84 @@ vim.lsp.config("oxlint", {
 	filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
 })
 
-vim.lsp.config("vue_ls", {
-	cmd = { "/usr/bin/vue-language-server", "--stdio" },
-	on_attach = function(client, bufnr)
-		client.server_capabilities.definitionProvider = false
-		nvlsp.on_attach(client, bufnr)
-	end,
-	init_options = {
-		vue = {
-			hybridMode = true,
+local java_jdk_path = "/usr/lib/jvm/default"
+
+vim.lsp.config("jdtls", {
+	cmd = { "jdtls" },
+	filetypes = { "java", "jproperties" },
+	root_markers = {
+		"pom.xml",
+		"build.gradle",
+		"build.gradle.kts",
+		"settings.gradle",
+		"settings.gradle.kts",
+		"mvnw",
+		"gradlew",
+		".git",
+	},
+	settings = {
+		java = {
+			configuration = {
+				runtimes = {
+					{
+						name = "JavaSE-21",
+						path = java_jdk_path,
+						default = true,
+					},
+				},
+			},
+		},
+	},
+})
+
+-- Compose composables are PascalCase by convention; drop the IntelliJ naming warning
+local function drop_kotlin_naming(diags)
+	return vim.tbl_filter(function(d)
+		return not (d.message or ""):match("^Function name .* should start with a lowercase letter")
+	end, diags or {})
+end
+
+local kotlin_publish = vim.lsp.handlers["textDocument/publishDiagnostics"]
+local kotlin_pull = vim.lsp.handlers["textDocument/diagnostic"]
+
+vim.lsp.config("kotlin_lsp", {
+	cmd = { "intellij-server", "--stdio" },
+	handlers = {
+		["textDocument/publishDiagnostics"] = function(err, result, ctx, config)
+			if result then
+				result.diagnostics = drop_kotlin_naming(result.diagnostics)
+			end
+			return kotlin_publish(err, result, ctx, config)
+		end,
+		["textDocument/diagnostic"] = function(err, result, ctx, config)
+			if result and result.items then
+				result.items = drop_kotlin_naming(result.items)
+			end
+			return kotlin_pull(err, result, ctx, config)
+		end,
+	},
+	filetypes = { "kotlin" },
+	root_markers = {
+		"settings.gradle",
+		"settings.gradle.kts",
+		"pom.xml",
+		"build.gradle",
+		"build.gradle.kts",
+		"workspace.json",
+		"module.yaml",
+		".git",
+	},
+})
+
+vim.lsp.config("omnisharp", {
+	settings = {
+		FormattingOptions = {
+			EnableEditorConfigSupport = true,
+		},
+		RoslynExtensionsOptions = {
+			EnableAnalyzersSupport = true,
+			EnableImportCompletion = true,
+			AnalyzeOpenDocumentsOnly = true,
 		},
 	},
 })
@@ -106,7 +221,26 @@ vim.lsp.config("rust_analyzer", {
 	},
 })
 
+vim.filetype.add({ extension = { slint = "slint" } })
+
+vim.lsp.config("slint_lsp", {
+	cmd = { "slint-lsp" },
+	filetypes = { "slint" },
+	root_markers = { ".git", "Cargo.toml" },
+	on_attach = function(client, bufnr)
+		vim.api.nvim_buf_create_user_command(bufnr, "SlintPreview", function()
+			client:exec_cmd({
+				title = "Slint Preview",
+				command = "slint/showPreview",
+				arguments = { vim.uri_from_bufnr(bufnr), "" },
+			})
+		end, { desc = "Open Slint live preview" })
+		vim.keymap.set("n", "<leader>sp", "<cmd>SlintPreview<cr>", { buffer = bufnr, desc = "Slint live preview" })
+	end,
+})
+
 vim.lsp.enable({
+	"slint_lsp",
 	"html",
 	"cssls",
 	"nixd",
@@ -114,12 +248,18 @@ vim.lsp.enable({
 	"oxlint",
 	"tailwindcss",
 	"luals",
+	"kotlin_lsp",
+	"omnisharp",
 	"gopls",
 	"sqls",
 	"vue_ls",
 	"rust_analyzer",
 	"clangd",
 })
+
+if vim.fn.executable("jdtls") == 1 then
+	vim.lsp.enable("jdtls")
+end
 
 require("telescope").load_extension("projects")
 

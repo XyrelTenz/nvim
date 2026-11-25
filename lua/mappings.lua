@@ -1,6 +1,21 @@
 require("nvchad.mappings")
 local map = vim.keymap.set
 
+map({ "n", "v" }, "<RightMouse>", function()
+	require("menu.utils").delete_old_menus()
+
+	vim.cmd.exec '"normal! \\<RightMouse>"'
+
+	local mouse = vim.fn.getmousepos()
+	if mouse.winid == 0 or not vim.api.nvim_win_is_valid(mouse.winid) then
+		return
+	end
+
+	local buf = vim.api.nvim_win_get_buf(mouse.winid)
+	local options = vim.bo[buf].ft == "NvimTree" and "nvimtree" or "default"
+	require("menu").open(options, { mouse = true })
+end, { desc = "Open context menu" })
+
 map("n", ";", ":", { desc = "CMD enter command mode" })
 map("i", "jk", "<ESC>")
 map("n", "gd", vim.lsp.buf.definition)

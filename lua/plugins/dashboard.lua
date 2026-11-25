@@ -69,6 +69,7 @@ return {
 	priority = 1000,
 	lazy = false,
 	opts = {
+		image = { enabled = true },
 		dashboard = {
 			width = 75,
 			pane_gap = 10,
@@ -82,7 +83,15 @@ return {
 						hidden = true,
 						action = ":lua Snacks.dashboard.pick('files')",
 					},
-					{ icon = " ", key = "d", desc = "Database", hidden = true, action = "SQLua" },
+					{
+						icon = " ",
+						key = "p",
+						desc = "Project",
+						hidden = true,
+						action = function()
+							require("telescope").extensions.projects.projects({})
+						end,
+					},
 					{
 						icon = " ",
 						key = "r",
@@ -132,8 +141,8 @@ return {
 							{ "    ", hl = "DiagnosticHint" },
 							{ "[F] Files", hl = "Normal" },
 							{ "", width = 15 },
-							{ "    ", hl = "Number" },
-							{ "[D] Database", hl = "Normal" },
+							{ "    ", hl = "Number" },
+							{ "[P] Project", hl = "Normal" },
 						},
 					},
 					{ text = "", padding = 1 },
@@ -170,7 +179,7 @@ return {
 			},
 		},
 		bigfile = { enabled = true },
-		indent = { enabled = true },
+		indent = { enabled = false },
 		input = { enabled = true },
 		lazygit = { enabled = true },
 		notifier = { enabled = true },

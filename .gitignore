@@ -1,3 +1,6 @@
 *.toml
 *.json
 ./images/
+colors/
+lua/themes/
+matugen_colors.lua

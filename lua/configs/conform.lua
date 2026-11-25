@@ -17,6 +17,17 @@ local options = {
 		cpp = { "clang-format" },
 		nix = { "alejandra" },
 		java = { "google-java-format" },
+		kotlin = { "ktfmt" },
+		cs = { "csharpier" },
+		slint = { "slint_fmt" },
+	},
+
+	formatters = {
+		slint_fmt = {
+			command = "slint-lsp",
+			args = { "format", "-i", "$FILENAME" },
+			stdin = false,
+		},
 	},
 
 	format_on_save = {

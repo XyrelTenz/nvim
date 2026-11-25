@@ -15,6 +15,21 @@ return {
 		end,
 	},
 	{
+		"romgrk/barbar.nvim",
+		dependencies = {
+			"lewis6991/gitsigns.nvim",
+			"nvim-tree/nvim-web-devicons",
+		},
+		init = function()
+			vim.g.barbar_auto_setup = false
+		end,
+		opts = {
+			animation = true,
+			insert_at_start = true,
+		},
+		version = "^1.0.0",
+	},
+	{
 		"nvim-tree/nvim-tree.lua",
 		opts = {
 			sync_root_with_cwd = false,
@@ -44,8 +59,18 @@ return {
 			view = {
 				adaptive_size = true,
 				side = "left",
+				-- side = "right",
+			},
+			renderer = {
+				indent_markers = {
+					enable = false,
+				},
 			},
 		},
+	},
+	{
+		"lukas-reineke/indent-blankline.nvim",
+		enabled = false,
 	},
 	{
 		"ray-x/go.nvim",
@@ -69,11 +94,11 @@ return {
 		dependencies = {
 			"saghen/blink.lib",
 		},
-		opts = {
-			sources = {
-				default = { "lsp", "path", "snippets", "buffer" },
-			},
-		},
+		opts = function(_, opts)
+			opts.sources = opts.sources or {}
+			opts.sources.default = { "lsp", "path", "snippets", "buffer" }
+			opts.sources.transform_items = require("flutter-icons").transform_items
+		end,
 	},
 	{ import = "nvchad.blink.lazyspec" },
 	{
@@ -85,39 +110,6 @@ return {
 				patterns = { ".git", "melos.yaml" },
 				ignore_lsp = { "rust_analyzer" },
 			})
-		end,
-	},
-	{
-		"nvim-java/nvim-java",
-		ft = { "java", "jproperties" },
-		config = function()
-			local jdk_path = "/usr/lib/jvm/default"
-
-			require("java").setup({
-				jdk = {
-					version = "21",
-					path = jdk_path,
-					auto_install = false,
-				},
-			})
-
-			vim.lsp.config("jdtls", {
-				settings = {
-					java = {
-						configuration = {
-							runtimes = {
-								{
-									name = "JavaSE-21",
-									path = jdk_path,
-									default = true,
-								},
-							},
-						},
-					},
-				},
-			})
-
-			vim.lsp.enable("jdtls")
 		end,
 	},
 	{
@@ -151,6 +143,8 @@ return {
 				"javascript",
 				"go",
 				"rust",
+				"c_sharp",
+				"kotlin",
 				"toml",
 				"yaml",
 				"tsx",
